@@ -1,0 +1,43 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "host",
+      "displayName": "Host unit and DroneCAN node tests (ASan + UBSan)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/host",
+      "cacheVariables": {
+        "AIRSPEED_BOARD": "host",
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "spd001-r2",
+      "displayName": "Thiemar SPD001 rev 2 (STM32F302K8, MS4525DO, µBL)",
+      "generator": "Unix Makefiles",
+      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake",
+      "binaryDir": "${sourceDir}/build/spd001-r2",
+      "cacheVariables": {
+        "AIRSPEED_BOARD": "spd001-r2",
+        "CMAKE_BUILD_TYPE": "MinSizeRel"
+      }
+    },
+    {
+      "name": "spd001-r2-swd",
+      "displayName": "Thiemar SPD001 rev 2 (SWD, no bootloader)",
+      "inherits": "spd001-r2",
+      "binaryDir": "${sourceDir}/build/spd001-r2-swd",
+      "cacheVariables": {
+        "AIRSPEED_BOOTLOADER": "none"
+      }
+    }
+  ],
+  "buildPresets": [
+    {"name": "host", "configurePreset": "host"},
+    {"name": "spd001-r2", "configurePreset": "spd001-r2"},
+    {"name": "spd001-r2-swd", "configurePreset": "spd001-r2-swd"}
+  ],
+  "testPresets": [
+    {"name": "host", "configurePreset": "host", "output": {"outputOnFailure": true}}
+  ]
+}

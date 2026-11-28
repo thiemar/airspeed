@@ -1,42 +1,6 @@
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
-*.bin
-*.elf
-*.map
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-
-# Fortran module files
-*.mod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-/Debug/
-/Release/
-/build/
-
-# Other junk
-core
-*.pyc
+build/
 .DS_Store
-/Debug/
-/build/
-/firmware/
+*.swp
+*~
+compile_commands.json
+.cache/
