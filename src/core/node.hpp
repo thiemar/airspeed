@@ -66,8 +66,8 @@ struct FirmwareUpdateRequest {
 
 class AirspeedNode {
 public:
-    static constexpr uint16_t tx_capacity = 24;
-    static constexpr size_t arena_bytes = 3584;
+    static constexpr uint16_t tx_capacity = 32;
+    static constexpr size_t arena_bytes = 3840;
     static constexpr uint64_t ext_airdata_timeout_us = 5000000ULL;  // 5 s freshness window
 
     using ConfigChangedCallback = void (*)(const Config&, void* user);

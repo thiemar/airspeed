@@ -231,10 +231,13 @@ void BxCan::on_rx_irq(uint8_t fifo)
         const uint32_t lo = CAN->sFIFOMailBox[fifo].RDLR;
         const uint32_t hi = CAN->sFIFOMailBox[fifo].RDHR;
         rfr = rfom_bit;
+        uint32_t wait = 64U;
+        while ((rfr & rfom_bit) != 0U && wait-- > 0U) {}
 
         if ((rir & CAN_RI0R_IDE) != 0U && (rir & CAN_RI0R_RTR) == 0U) {
             hal::CanFrame f{};
-            f.id = (rir & CAN_RI0R_EXID_Msk) >> CAN_RI0R_EXID_Pos;
+            // RIxR packs STID[10:0] (bits 31:21) and EXID[17:0] (bits 20:3) contiguously at >> 3.
+            f.id = rir >> CAN_RI0R_EXID_Pos;
             const uint8_t dlc = static_cast<uint8_t>(rdtr & CAN_RDT0R_DLC_Msk);
             f.len = dlc > 8U ? 8U : dlc;
             f.ts_us = now;
@@ -263,6 +266,9 @@ void BxCan::on_tx_irq()
     const uint32_t clear_bits = CAN->TSR & (CAN_TSR_RQCP0 | CAN_TSR_RQCP1 | CAN_TSR_RQCP2);
     if (clear_bits != 0U) {
         CAN->TSR = clear_bits;
+        if (rx_wakeup_ != nullptr) {
+            rx_wakeup_();
+        }
     }
 }
 
