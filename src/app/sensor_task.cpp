@@ -9,7 +9,7 @@
 
 #include "board/board.hpp"
 #include "drivers/ms4525do.hpp"
-#include "hal/platform.hpp"
+#include "mucore/hal/platform.hpp"
 
 namespace airspeed::app {
 
@@ -131,7 +131,7 @@ void sensor_apply_config(const Config& cfg)
 void sensor_task()
 {
     if (g_sensor == nullptr) return;
-    const uint64_t now_us = platform::time_us();
+    const uint64_t now_us = mucore::platform::time_us();
 
     // Pick up any parameter updates written by can_task without blocking.
     const uint32_t s1 = g_param_seq.load(std::memory_order_acquire);

@@ -3,16 +3,16 @@
 
 #include <cstdint>
 
-#include "hal/interfaces.hpp"
+#include "mucore/hal/interfaces.hpp"
 
 namespace airspeed::board {
 
 struct Description {
     const char* name;
-    hal::SpiDevice* sensor_spi;
-    hal::GpioOut* sensor_power;
-    hal::CanBus* can_bus;
-    hal::FlashStorage* config_flash;
+    mucore::hal::SpiDevice* sensor_spi;
+    mucore::hal::GpioOut* sensor_power;
+    mucore::hal::CanBus* can_bus;
+    mucore::hal::FlashStorage* config_flash;
 };
 
 void init();

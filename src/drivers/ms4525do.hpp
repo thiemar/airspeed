@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-#include "hal/interfaces.hpp"
+#include "mucore/hal/interfaces.hpp"
 
 namespace airspeed::drivers {
 
@@ -64,7 +64,7 @@ struct Ms4525Stats {
 
 class Ms4525do {
 public:
-    Ms4525do(hal::SpiDevice& spi, hal::GpioOut* power_en = nullptr);
+    Ms4525do(mucore::hal::SpiDevice& spi, mucore::hal::GpioOut* power_en = nullptr);
 
     void configure(const Ms4525Config& cfg);
     // Start (or restart) the sensor power-on sequence.
@@ -84,8 +84,8 @@ private:
     void begin_power_cycle(uint64_t now_us);
     void power_on(uint64_t now_us);
 
-    hal::SpiDevice& spi_;
-    hal::GpioOut* power_en_;
+    mucore::hal::SpiDevice& spi_;
+    mucore::hal::GpioOut* power_en_;
     Ms4525Config cfg_{};
     Ms4525State state_ = Ms4525State::power_off;
     uint64_t state_entered_us_ = 0;

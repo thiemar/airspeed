@@ -10,14 +10,15 @@
 //            PB4  SPI3_MISO (AF6) <- U4-3 MS4525DO MISO
 //            PA15 SPI3_NSS  (GPIO) -> U4-5 MS4525DO SS (active-low chip select)
 //   SWD:     PA13 SWDIO, PA14 SWCLK, NRST (P1 10-pin Cortex debug header)
+#include "app/app.hpp"
 #include "board/board.hpp"
-#include "chip/stm32f3/peripherals.hpp"
+#include "mucore/chip/stm32f3/peripherals.hpp"
 
 namespace airspeed::board {
 
 namespace {
 
-using namespace stm32f3;
+using namespace mucore::stm32f3;
 
 // 8 MHz active XO oscillator (HSE bypass) / 1 * 9 = 72 MHz SYSCLK, 36 MHz PCLK1, 72 MHz PCLK2.
 constexpr ClockConfig clock_cfg = {
@@ -41,7 +42,7 @@ constexpr Pin pin_spi3_nss   = {GPIOA, 15, 0};   // Software CS (active-low)
 // 36 MHz PCLK1 / 64 = 562.5 kHz (or 32 MHz / 64 = 500 kHz on HSI fallback).
 SpiMaster sensor_spi(SPI3, pin_spi3_sck, pin_spi3_miso, pin_spi3_nss, 600000U, 3U, 3U);
 GpioOutput sensor_power(pin_sens_on, false, false, gpio::Pull::none, gpio::Speed::low);
-BxCan can_bus(pin_can_rx, pin_can_tx, pin_can_silent, true);
+BxCan can_bus(pin_can_rx, pin_can_tx, pin_can_silent, true, app::prio_can_isr);
 // Top 2 x 2 KiB flash pages (pages 30 & 31 of 64 KiB STM32F302K8, 0x0800F000..0x0800FFFF).
 InternalFlash config_flash(0x0800F000U, 2);
 
@@ -58,7 +59,7 @@ const Description board_desc = {
 void init()
 {
     clock::init(clock_cfg);
-    timebase::init();
+    timebase::init(app::prio_timebase);
 
     // Ensure PA8 (wired to CAN_RX on the PCB) stays floating input so it never fights U2 RXD.
     gpio::input(pin_can_rx_tap, gpio::Pull::none);
@@ -70,7 +71,7 @@ void init()
 
 void start_tick()
 {
-    timebase::start_tick();
+    timebase::start_tick(app::prio_tick);
 }
 
 const Description& describe() { return board_desc; }

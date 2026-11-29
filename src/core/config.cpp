@@ -4,7 +4,8 @@
 #include <cstddef>
 #include <cstring>
 
-#include "core/crc.hpp"
+#include "mucore/core/crc.hpp"
+#include "mucore/core/flash_store.hpp"
 
 namespace airspeed {
 
@@ -133,82 +134,29 @@ void Config::update_crc()
     magic = config_magic;
     version = config_version;
     reserved = 0;
-    crc32_val = crc32(reinterpret_cast<const uint8_t*>(this), offsetof(Config, crc32_val));
+    crc32_val = mucore::crc32(reinterpret_cast<const uint8_t*>(this), offsetof(Config, crc32_val));
 }
 
 bool Config::valid() const
 {
     if (magic != config_magic || version != config_version) return false;
-    const uint32_t expected = crc32(reinterpret_cast<const uint8_t*>(this), offsetof(Config, crc32_val));
+    const uint32_t expected = mucore::crc32(reinterpret_cast<const uint8_t*>(this), offsetof(Config, crc32_val));
     return crc32_val == expected;
 }
 
-bool config_load(const hal::FlashStorage& flash, Config& out)
+bool config_load(const mucore::hal::FlashStorage& flash, Config& out)
 {
-    Config best{};
-    bool found = false;
-    const size_t pages = flash.page_count();
-    for (size_t p = 0; p < pages; p++) {
-        Config candidate{};
-        if (!flash.read(p, 0, reinterpret_cast<uint8_t*>(&candidate), sizeof(candidate))) continue;
-        if (!candidate.valid()) continue;
-        if (!found || static_cast<int32_t>(candidate.seq - best.seq) > 0) {
-            best = candidate;
-            found = true;
-        }
-    }
-    if (!found) {
-        out = Config::defaults();
-        return false;
-    }
-    best.clamp();
-    best.update_crc();
-    out = best;
-    return true;
+    return mucore::flash_store::load(flash, out);
 }
 
-bool config_save(hal::FlashStorage& flash, Config& cfg)
+bool config_save(mucore::hal::FlashStorage& flash, Config& cfg)
 {
-    const size_t pages = flash.page_count();
-    if (pages == 0 || flash.page_size() < sizeof(Config)) return false;
-
-    size_t target_page = 0;
-    uint32_t best_seq = 0;
-    bool found = false;
-    for (size_t p = 0; p < pages; p++) {
-        Config candidate{};
-        if (!flash.read(p, 0, reinterpret_cast<uint8_t*>(&candidate), sizeof(candidate))) continue;
-        if (!candidate.valid()) continue;
-        if (!found || static_cast<int32_t>(candidate.seq - best_seq) > 0) {
-            best_seq = candidate.seq;
-            target_page = (p + 1U) % pages;
-            found = true;
-        }
-    }
-
-    cfg.clamp();
-    cfg.seq = found ? (best_seq + 1U) : 1U;
-    cfg.update_crc();
-
-    if (!flash.erase_page(target_page)) return false;
-    if (!flash.program(target_page, 0, reinterpret_cast<const uint8_t*>(&cfg), sizeof(cfg))) {
-        return false;
-    }
-
-    Config verify{};
-    if (!flash.read(target_page, 0, reinterpret_cast<uint8_t*>(&verify), sizeof(verify))) return false;
-    return std::memcmp(&verify, &cfg, sizeof(cfg)) == 0;
+    return mucore::flash_store::save(flash, cfg);
 }
 
-bool config_erase(hal::FlashStorage& flash, Config& cfg)
+bool config_erase(mucore::hal::FlashStorage& flash, Config& cfg)
 {
-    const size_t pages = flash.page_count();
-    bool ok = true;
-    for (size_t p = 0; p < pages; p++) {
-        if (!flash.erase_page(p)) ok = false;
-    }
-    cfg = Config::defaults();
-    return ok;
+    return mucore::flash_store::erase(flash, cfg);
 }
 
 }  // namespace airspeed

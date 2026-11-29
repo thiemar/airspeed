@@ -15,7 +15,7 @@
       "name": "spd001-r2",
       "displayName": "Thiemar SPD001 rev 2 (STM32F302K8, MS4525DO, µBL)",
       "generator": "Unix Makefiles",
-      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake",
+      "toolchainFile": "${sourceDir}/third_party/mucore/cmake/arm-none-eabi.cmake",
       "binaryDir": "${sourceDir}/build/spd001-r2",
       "cacheVariables": {
         "AIRSPEED_BOARD": "spd001-r2",

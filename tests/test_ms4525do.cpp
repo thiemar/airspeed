@@ -17,7 +17,7 @@ void encode_ms4525(uint8_t status, uint16_t p_counts, uint16_t t_counts, uint8_t
     out[3] = static_cast<uint8_t>((t_counts & 0x07U) << 5);
 }
 
-class FakePowerPin : public airspeed::hal::GpioOut {
+class FakePowerPin : public mucore::hal::GpioOut {
 public:
     void write(bool high) override
     {
@@ -32,7 +32,7 @@ private:
     int transitions_ = 0;
 };
 
-class FakeSpi : public airspeed::hal::SpiDevice {
+class FakeSpi : public mucore::hal::SpiDevice {
 public:
     explicit FakeSpi(const FakePowerPin& pwr) : pwr_(pwr) {}
 

@@ -8,7 +8,7 @@
 namespace {
 
 // Simulated 2 x 2 KiB NOR flash (erased = 0xFF, programming can only clear bits 1->0).
-class FakeFlash : public airspeed::hal::FlashStorage {
+class FakeFlash : public mucore::hal::FlashStorage {
 public:
     FakeFlash() { std::memset(mem_, 0xFF, sizeof(mem_)); }
 

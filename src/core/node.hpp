@@ -11,7 +11,7 @@
 #include "core/airspeed_math.hpp"
 #include "core/config.hpp"
 #include "dronecan.h"
-#include "hal/interfaces.hpp"
+#include "mucore/hal/interfaces.hpp"
 
 namespace airspeed {
 
@@ -73,7 +73,7 @@ public:
     using ConfigChangedCallback = void (*)(const Config&, void* user);
 
     // Requires a valid allocated node_id in [1, 127]; returns false otherwise.
-    bool init(Config& config, hal::FlashStorage* flash, const NodeIdentity& identity,
+    bool init(Config& config, mucore::hal::FlashStorage* flash, const NodeIdentity& identity,
               uint8_t node_id, uint64_t now_us);
 
     void set_config_callback(ConfigChangedCallback cb, void* user)
@@ -114,7 +114,7 @@ private:
     // Zero-initialized members so static AirspeedNode instances live in .bss rather than .data;
     // init() populates all non-zero defaults explicitly.
     Config* config_ = nullptr;
-    hal::FlashStorage* flash_ = nullptr;
+    mucore::hal::FlashStorage* flash_ = nullptr;
     dc_node_t node_{};
     dc_services_t services_{};
     dc_subscription_t subs_[7]{};

@@ -6,11 +6,11 @@
 
 #include <cstring>
 
-#include "arch/cortex_m/fault.hpp"
 #include "board/board.hpp"
 #include "core/node.hpp"
-#include "core/scheduler.hpp"
-#include "hal/platform.hpp"
+#include "mucore/arch/cortex_m/fault.hpp"
+#include "mucore/core/scheduler.hpp"
+#include "mucore/hal/platform.hpp"
 
 namespace airspeed::app {
 
@@ -21,7 +21,8 @@ constexpr uint64_t autobaud_dwell_us = 1100000ULL;
 constexpr uint64_t restart_flush_timeout_us = 250000ULL;
 
 AirspeedNode g_node;
-hal::CanBus* g_can = nullptr;
+mucore::hal::CanBus* g_can = nullptr;
+mucore::hal::CanErrorTracker g_can_errors;
 bool g_node_ready = false;
 bool g_autobaud = false;
 uint8_t g_rate_idx = 0;
@@ -32,6 +33,17 @@ uint8_t g_filter_id = 0;
 void on_config_changed(const Config& cfg, void*)
 {
     sensor_apply_config(cfg);
+}
+
+void install_can_filters(uint8_t node_id)
+{
+    if (g_can == nullptr) return;
+    const mucore::hal::CanFilter filters[] = {
+        mucore::hal::CanFilter::dronecan_service_request(node_id, 1U),
+        mucore::hal::CanFilter::dronecan_message(UAVCAN_EQUIPMENT_AIR_DATA_STATICPRESSURE_ID, 0U),
+        mucore::hal::CanFilter::dronecan_message(UAVCAN_EQUIPMENT_AIR_DATA_STATICTEMPERATURE_ID, 0U),
+    };
+    (void)g_can->set_filters(filters, sizeof(filters) / sizeof(filters[0]));
 }
 
 void start_listen_rate(uint8_t idx, uint64_t now_us)
@@ -48,7 +60,8 @@ void finish_autobaud(uint32_t bitrate)
     g_autobaud = false;
     if (g_can != nullptr) {
         (void)g_can->init(bitrate, false);
-        g_can->set_node_filter(g_filter_id);
+        install_can_filters(g_filter_id);
+        g_can_errors.reset(g_can->rx_dropped());
     }
 }
 
@@ -56,24 +69,24 @@ void finish_autobaud(uint32_t bitrate)
 
 void can_rx_wakeup()
 {
-    sched::scheduler().wake(group_can);
+    mucore::sched::scheduler().wake(group_can);
 }
 
-void can_init(Config& cfg, const mubl::HandoffInfo& handoff, uint64_t now_us)
+void can_init(Config& cfg, const mucore::mubl::HandoffInfo& handoff, uint64_t now_us)
 {
     const auto& desc = board::describe();
     g_can = desc.can_bus;
 
     NodeIdentity id{};
-    id.name = mubl::board_name();
-    id.hw_version_major = mubl::hw_version_major();
-    id.hw_version_minor = mubl::hw_version_minor();
-    id.sw_version_major = mubl::sw_version_major();
-    id.sw_version_minor = mubl::sw_version_minor();
-    id.vcs_commit = mubl::git_hash();
-    id.image_crc = mubl::image_crc();
+    id.name = mucore::mubl::board_name();
+    id.hw_version_major = mucore::mubl::hw_version_major();
+    id.hw_version_minor = mucore::mubl::hw_version_minor();
+    id.sw_version_major = mucore::mubl::sw_version_major();
+    id.sw_version_minor = mucore::mubl::sw_version_minor();
+    id.vcs_commit = mucore::mubl::git_hash();
+    id.image_crc = mucore::mubl::image_crc();
     std::memset(id.unique_id, 0, sizeof(id.unique_id));
-    (void)platform::unique_id(id.unique_id, sizeof(id.unique_id));
+    (void)mucore::platform::unique_id(id.unique_id, sizeof(id.unique_id));
 
     // Node ID precedence: persistent static param -> µBL bootloader-allocated handoff.
     // The application never performs dynamic node ID allocation.
@@ -106,7 +119,8 @@ void can_init(Config& cfg, const mubl::HandoffInfo& handoff, uint64_t now_us)
     if (bitrate != 0U) {
         g_autobaud = false;
         (void)g_can->init(bitrate, false);
-        g_can->set_node_filter(initial_id);
+        install_can_filters(initial_id);
+        g_can_errors.reset(g_can->rx_dropped());
     } else {
         g_autobaud = true;
         start_listen_rate(0U, now_us);
@@ -118,11 +132,11 @@ void can_init(Config& cfg, const mubl::HandoffInfo& handoff, uint64_t now_us)
 void can_task()
 {
     if (g_can == nullptr || !g_node_ready) return;
-    const uint64_t now_us = platform::time_us();
+    const uint64_t now_us = mucore::platform::time_us();
 
     // Listen-only autobaud when booted without a known bitrate (e.g. direct SWD flash).
     if (g_autobaud) {
-        hal::CanFrame frame{};
+        mucore::hal::CanFrame frame{};
         if (g_can->receive(frame)) {
             finish_autobaud(autobaud_rates[g_rate_idx]);
             g_node.receive(frame.id, frame.data, frame.len, frame.ts_us);
@@ -137,7 +151,7 @@ void can_task()
     }
 
     // Drain all received frames into the DroneCAN transport.
-    hal::CanFrame frame{};
+    mucore::hal::CanFrame frame{};
     while (g_can->receive(frame)) {
         g_node.receive(frame.id, frame.data, frame.len, frame.ts_us);
     }
@@ -147,9 +161,9 @@ void can_task()
     st.sensor_healthy = snap.healthy;
     st.zero_cal_done = snap.zero_cal_done;
     st.zero_cal_state = snap.zero_cal_state;
-    st.can_errors = g_can->error_warning();
+    st.can_errors = g_can_errors.poll(*g_can, now_us);
     st.hse_fallback = !board::hse_active();
-    st.prev_fault = (fault::last() != nullptr);
+    st.prev_fault = (mucore::fault::last() != nullptr);
     st.recovery_count = snap.recovery_count;
 
     g_node.tick(st, snap.air, now_us);
@@ -173,10 +187,10 @@ void can_task()
         if (flushed || timed_out) {
             if (action == RestartAction::firmware_update) {
                 const auto& req = g_node.update_request();
-                mubl::request_firmware_update(g_node.node_id(), g_can->bitrate(),
-                                              req.server_node_id, req.path);
+                mucore::mubl::request_firmware_update(g_node.node_id(), g_can->bitrate(),
+                                                      req.server_node_id, req.path);
             }
-            platform::reset();
+            mucore::platform::reset();
         }
     }
 }

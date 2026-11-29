@@ -12,7 +12,6 @@ set(AIRSPEED_BOARD host CACHE STRING "Target board: host, or a directory under b
 set(AIRSPEED_BOOTLOADER mubl CACHE STRING "Bootloader layout: mubl (default) or none (flash at 0x08000000 over SWD)")
 set_property(CACHE AIRSPEED_BOOTLOADER PROPERTY STRINGS mubl none)
 set(AIRSPEED_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
-set(AIRSPEED_THIRD_PARTY "${CMAKE_CURRENT_SOURCE_DIR}/third_party")
 
 if(NOT AIRSPEED_BOOTLOADER STREQUAL "mubl" AND NOT AIRSPEED_BOOTLOADER STREQUAL "none")
     message(FATAL_ERROR "AIRSPEED_BOOTLOADER must be mubl or none (got '${AIRSPEED_BOOTLOADER}')")
@@ -24,8 +23,7 @@ if(NOT EXISTS "${AIRSPEED_BOARD_DIR}/board.cmake")
 endif()
 include("${AIRSPEED_BOARD_DIR}/board.cmake")
 
-set(AIRSPEED_WARNINGS -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wno-sign-conversion -Wdouble-promotion)
-set(AIRSPEED_HOST_SANITIZERS -fsanitize=address,undefined -fno-omit-frame-pointer)
+add_subdirectory(third_party/mucore)
 
 # Short git hash stamped into the µBL application descriptor and GetNodeInfo.
 execute_process(COMMAND git rev-parse --short=8 HEAD
@@ -45,18 +43,40 @@ target_include_directories(airspeed_dronecan SYSTEM PUBLIC src/dronecan)
 add_library(airspeed_core STATIC
     src/core/airspeed_math.cpp
     src/core/config.cpp
-    src/core/crc.cpp
     src/core/node.cpp
-    src/core/scheduler.cpp
     src/drivers/ms4525do.cpp
 )
 target_include_directories(airspeed_core PUBLIC src)
-target_link_libraries(airspeed_core PUBLIC airspeed_dronecan)
-target_compile_options(airspeed_core PRIVATE ${AIRSPEED_WARNINGS})
+target_link_libraries(airspeed_core PUBLIC mucore::core airspeed_dronecan)
+target_compile_options(airspeed_core PRIVATE ${MUCORE_WARNINGS})
 
 if(AIRSPEED_CHIP STREQUAL "host")
     enable_testing()
     add_subdirectory(tests)
 else()
-    include("${AIRSPEED_ROOT}/cmake/firmware.cmake")
+    mucore_add_firmware(
+        TARGET airspeed
+        BOARD "${AIRSPEED_BOARD}"
+        BOARD_DIR "${AIRSPEED_BOARD_DIR}"
+        BOOTLOADER "${AIRSPEED_BOOTLOADER}"
+        CHIP "${AIRSPEED_CHIP}"
+        DEVICE "${AIRSPEED_DEVICE}"
+        VERSION_MAJOR ${PROJECT_VERSION_MAJOR}
+        VERSION_MINOR ${PROJECT_VERSION_MINOR}
+        GIT_SHORT "${AIRSPEED_GIT_SHORT}"
+        BOOTLOADER_MAX_SIZE "${AIRSPEED_BOOTLOADER_MAX_SIZE}"
+        FLASH_SIZE_NO_BL "${AIRSPEED_FLASH_SIZE_NO_BL}"
+        CONFIG_ORIGIN "${AIRSPEED_CONFIG_ORIGIN}"
+        CONFIG_SIZE "${AIRSPEED_CONFIG_SIZE}"
+        RAM_SIZE "${AIRSPEED_RAM_SIZE}"
+        COMBINED_IMAGE
+        SOURCES
+            "${AIRSPEED_BOARD_DIR}/board.cpp"
+            src/app/can_task.cpp
+            src/app/main.cpp
+            src/app/sensor_task.cpp
+            src/app/status_task.cpp
+        LIBRARIES airspeed_core airspeed_dronecan
+        INCLUDE_DIRS "${AIRSPEED_ROOT}/src"
+    )
 endif()

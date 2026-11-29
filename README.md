@@ -1,10 +1,10 @@
 # thiemar/airspeed
 
 MIT-licensed, bare-metal DroneCAN airspeed sensor firmware for the **Thiemar SPD001 rev 2**
-(`com.thiemar.p7000d-v1`) differential pressure airspeed board, built on the no-RTOS NVIC
-rate-group architecture established by `sfwa/airlink` and `thiemar/mucan`, using
-[µBL](https://github.com/thiemar/mubl) as the bootloader and
-[sfwa/dronecan](https://github.com/sfwa/dronecan) for the DroneCAN protocol stack.
+(`com.thiemar.p7000d-v1`) differential pressure airspeed board, built on
+[µcore](https://github.com/thiemar/mucore) (`third_party/mucore`, which bundles
+[µBL](https://github.com/thiemar/mubl), CMSIS, Cortex-M startup/scheduler, and STM32F3 drivers)
+and [sfwa/dronecan](https://github.com/sfwa/dronecan) for the DroneCAN protocol stack.
 
 ## Hardware (`SPD001_r2`)
 
@@ -43,14 +43,12 @@ Defined once in `boards/spd001-r2/mubl/board.h` and shared by µBL and the appli
 ```
 boards/spd001-r2/      Board definition, pin map, OpenOCD config, and µBL board.h
 boards/host/           Host simulation target for ASan/UBSan unit tests
-src/hal/               Hardware-agnostic interfaces (SpiDevice, CanBus, GpioOut, FlashStorage)
+third_party/mucore/    µcore shared Cortex-M runtime, STM32F3 drivers, µBL, CMSIS, CMake & checks
+src/board/             Board hardware description interface
 src/drivers/           Portable MS4525DO / Honeywell HSC SPI driver with power-cycle recovery
 src/dronecan/          Generated sfwa/dronecan classic-CAN library (regenerate via tools/gen_dronecan.sh)
 src/core/              Single-precision Saint-Venant airspeed math, Butterworth LPF, safe zero-cal,
-                       ping-pong flash config, DroneCAN airspeed node, NVIC scheduler
-src/arch/cortex_m/     Cortex-M4F startup, RAM vector table, .noinit fault capture, NVIC backend
-src/chip/stm32f3/      Direct CMSIS register drivers (72 MHz HSE bypass, TIM2/TIM6, SPI3, bxCAN, Flash, IWDG)
-src/mubl/              µBL application descriptor & retained-RAM handoff (plus SWD stub)
+                       ping-pong flash config, DroneCAN airspeed node
 src/app/               Rate groups: 500 Hz sensor, 200 Hz (+ RX-woken) DroneCAN, 10 Hz watchdog/confirm
 tests/                 Host unit tests and full DroneCAN peer-bus integration tests
 ```

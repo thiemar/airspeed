@@ -1,12 +1,11 @@
 // Firmware entry point: bring up board, read µBL handoff, load flash config, start watchdog
 // and NVIC rate-group scheduler, then sleep in WFI.
 #include "app/app.hpp"
-#include "arch/cortex_m/irq.hpp"
 #include "board/board.hpp"
 #include "core/config.hpp"
-#include "core/scheduler.hpp"
-#include "hal/platform.hpp"
-#include "mubl/mubl.hpp"
+#include "mucore/core/scheduler.hpp"
+#include "mucore/hal/platform.hpp"
+#include "mucore/mubl/mubl.hpp"
 
 namespace {
 
@@ -21,10 +20,10 @@ int main()
     using namespace airspeed;
 
     board::init();
-    const uint64_t boot_us = platform::time_us();
+    const uint64_t boot_us = mucore::platform::time_us();
 
     // Read µBL retained-RAM handoff early (node ID, CAN bitrate, unconfirmed boot count).
-    const mubl::HandoffInfo handoff = mubl::read_handoff();
+    const mucore::mubl::HandoffInfo handoff = mucore::mubl::read_handoff();
 
     // Load persistent runtime parameters from ping-pong flash pages.
     const auto& desc = board::describe();
@@ -37,13 +36,13 @@ int main()
     const uint8_t node_id = (cfg_id >= 1 && cfg_id <= 127)
                                 ? static_cast<uint8_t>(cfg_id)
                                 : (handoff.valid ? handoff.can_node_id : 0U);
-    if (mubl::available() && (node_id == 0U || node_id > 127U)) {
-        platform::reset();
+    if (mucore::mubl::available() && (node_id == 0U || node_id > 127U)) {
+        mucore::platform::reset();
     }
 
     // Treat watchdog/software/fault resets or repeated unconfirmed boots as potentially in-flight
     // so safe cold-boot auto-zero will not zero out cruise dynamic pressure.
-    const bool abnormal_reset = platform::reset_was_abnormal() ||
+    const bool abnormal_reset = mucore::platform::reset_was_abnormal() ||
                                 (handoff.valid && handoff.boot_attempts > 1U);
 
     app::sensor_init(g_config, abnormal_reset, boot_us);
@@ -51,14 +50,14 @@ int main()
     app::status_init(boot_us);
 
     // 4 s hardware watchdog refreshed at 10 Hz by Group 3 (status_task).
-    platform::watchdog_start(4000U);
+    mucore::platform::watchdog_start(4000U);
 
-    auto& s = sched::scheduler();
+    auto& s = mucore::sched::scheduler();
     s.reset();
-    s.add({"tick",   1,   irq::prio_tick,     sched::Deadline::hard, tick_task});
-    s.add({"sensor", 2,   irq::prio_sensor,   sched::Deadline::hard, app::sensor_task});
-    s.add({"can",    5,   irq::prio_can_task, sched::Deadline::hard, app::can_task});
-    s.add({"status", 100, irq::prio_status,   sched::Deadline::soft, app::status_task});
+    s.add({"tick",   1,   app::prio_tick,     mucore::sched::Deadline::hard, tick_task});
+    s.add({"sensor", 2,   app::prio_sensor,   mucore::sched::Deadline::hard, app::sensor_task});
+    s.add({"can",    5,   app::prio_can_task, mucore::sched::Deadline::hard, app::can_task});
+    s.add({"status", 100, app::prio_status,   mucore::sched::Deadline::soft, app::status_task});
     s.start();
 
     board::start_tick();

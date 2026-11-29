@@ -12,7 +12,7 @@ constexpr float kelvin_offset = 273.15f;
 
 }  // namespace
 
-Ms4525do::Ms4525do(hal::SpiDevice& spi, hal::GpioOut* power_en)
+Ms4525do::Ms4525do(mucore::hal::SpiDevice& spi, mucore::hal::GpioOut* power_en)
     : spi_(spi), power_en_(power_en)
 {}
 

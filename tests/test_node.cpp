@@ -10,7 +10,7 @@ namespace {
 
 using namespace airspeed;
 
-class FakeFlash : public hal::FlashStorage {
+class FakeFlash : public mucore::hal::FlashStorage {
 public:
     FakeFlash() { std::memset(mem_, 0xFF, sizeof(mem_)); }
     size_t page_size() const override { return 2048U; }

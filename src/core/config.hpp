@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "hal/interfaces.hpp"
+#include "mucore/hal/interfaces.hpp"
 
 namespace airspeed {
 
@@ -72,10 +72,10 @@ struct Config {
 };
 
 // Load newest valid config from ping-pong flash pages; returns false and leaves out=defaults if blank.
-bool config_load(const hal::FlashStorage& flash, Config& out);
+bool config_load(const mucore::hal::FlashStorage& flash, Config& out);
 // Atomically save config to the alternate flash page with incremented sequence number.
-bool config_save(hal::FlashStorage& flash, Config& cfg);
+bool config_save(mucore::hal::FlashStorage& flash, Config& cfg);
 // Erase all config flash pages and reset cfg to factory defaults.
-bool config_erase(hal::FlashStorage& flash, Config& cfg);
+bool config_erase(mucore::hal::FlashStorage& flash, Config& cfg);
 
 }  // namespace airspeed

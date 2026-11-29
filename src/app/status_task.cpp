@@ -2,9 +2,9 @@
 // Refreshes the hardware IWDG and confirms the boot to µBL after running stably for 3 seconds.
 #include "app/app.hpp"
 
-#include "core/scheduler.hpp"
-#include "hal/platform.hpp"
-#include "mubl/mubl.hpp"
+#include "mucore/core/scheduler.hpp"
+#include "mucore/hal/platform.hpp"
+#include "mucore/mubl/mubl.hpp"
 
 namespace airspeed::app {
 
@@ -25,11 +25,11 @@ void status_init(uint64_t now_us)
 
 void status_task()
 {
-    platform::watchdog_kick();
+    mucore::platform::watchdog_kick();
 
-    if (!g_confirmed && (platform::time_us() - g_start_us) >= boot_confirm_delay_us) {
-        if (!sched::scheduler().hard_overrun()) {
-            mubl::confirm();
+    if (!g_confirmed && (mucore::platform::time_us() - g_start_us) >= boot_confirm_delay_us) {
+        if (!mucore::sched::scheduler().hard_overrun()) {
+            mucore::mubl::confirm();
             g_confirmed = true;
         }
     }

@@ -52,7 +52,7 @@ uint16_t encode_vendor_status(const NodeStatusInput& s, const ExternalAtmosphere
 
 }  // namespace
 
-bool AirspeedNode::init(Config& config, hal::FlashStorage* flash, const NodeIdentity& identity,
+bool AirspeedNode::init(Config& config, mucore::hal::FlashStorage* flash, const NodeIdentity& identity,
                         uint8_t node_id, uint64_t now_us)
 {
     if (node_id == 0U || node_id > 127U) {
