@@ -48,7 +48,8 @@ add_library(airspeed_core STATIC
 )
 target_include_directories(airspeed_core PUBLIC src)
 target_link_libraries(airspeed_core PUBLIC mucore::core airspeed_dronecan)
-target_compile_options(airspeed_core PRIVATE ${MUCORE_WARNINGS})
+target_compile_options(airspeed_core PRIVATE ${MUCORE_WARNINGS}
+                       $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>)
 
 if(AIRSPEED_CHIP STREQUAL "host")
     enable_testing()

@@ -8,11 +8,11 @@
 namespace airspeed::board {
 
 struct Description {
-    const char* name;
-    mucore::hal::SpiDevice* sensor_spi;
-    mucore::hal::GpioOut* sensor_power;
-    mucore::hal::CanBus* can_bus;
-    mucore::hal::FlashStorage* config_flash;
+  const char* name;
+  mucore::hal::SpiDevice* sensor_spi;
+  mucore::hal::GpioOut* sensor_power;
+  mucore::hal::CanBus* can_bus;
+  mucore::hal::FlashStorage* config_flash;
 };
 
 void init();

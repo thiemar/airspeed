@@ -7,4 +7,5 @@
 - **Safe post-link descriptor reads:** Always use `mucore::mubl` (backed by `MUBL_DEFINE_APP_DESCRIPTOR` and `const volatile` `mubl_app_image_crc()`). Never duplicate `AppDescriptor` without `volatile`.
 - **Non-latching CAN health:** Report CAN health via `mucore::hal::CanErrorTracker` (live `CAN->ESR` error flags + decaying drop window) and install hardware acceptance filters via `CanBus::set_filters(...)`.
 - **Host-first verification:** Core logic, config persistence, protocol codecs, and sensor drivers must compile and pass host tests under ASan + UBSan (`ctest`) with zero compiler warnings.
+- **Formatting & static analysis:** Format all hand-written C/C++ files with `clang-format` 18 (Google style, `.clang-format`) and keep `clang-tidy` 18 (`.clang-tidy`: `bugprone-*`, `performance-*`, `clang-analyzer-*` as errors) completely clean. Wrap order-sensitive include blocks in `// clang-format off` / `// clang-format on` with a comment.
 - **Pin safety & schematic citations:** Document every GPIO, AF, pull, and power-sequencing constraint against the board schematic. Park bus pins low/input whenever a switched sensor rail is off.

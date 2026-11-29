@@ -1,0 +1,14 @@
+---
+# clang-tidy's bug-finding, performance and static-analyser groups, as errors.
+# Matches sfwa/ukf, sfwa/nmpc, and thiemar/mucore.
+Checks: >
+  -*,
+  bugprone-*,
+  performance-*,
+  clang-analyzer-*,
+  -bugprone-easily-swappable-parameters,
+  -performance-enum-size,
+  -clang-analyzer-optin.*,
+  -clang-analyzer-cplusplus.NewDeleteLeaks
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/(src/(app|board|core|drivers)|tests|boards)/.*'
