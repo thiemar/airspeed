@@ -9,7 +9,7 @@ description: Initialize and verify a new bare-metal Cortex-M firmware repository
 
 Before scaffolding, confirm with the user:
 1. **Project name** (e.g. `barometer`, `powermon`) and repository location.
-2. **Board slug** (e.g. `baro001-r1`), **MCU family & CMSIS define** (e.g. `stm32f3` / `STM32F302x8`), and clock source (HSE crystal vs. active oscillator bypass, frequency).
+2. **Board slug** (e.g. `baro001-r1`), **MCU family & CMSIS define** (`stm32f3` / `STM32F302x8`, `stm32f4` / `STM32F446xx`, `stm32g4` / `STM32G431xx`, or `stm32h7` / `STM32H743xx`), and clock source (HSE crystal vs. active oscillator bypass, frequency).
 3. **DroneCAN / µBL identity**: `MUBL_BOARD_NAME` (e.g. `com.thiemar.baro-v1`), numeric `MUBL_BOARD_ID`, and flash map (bootloader size, app size, config pages).
 4. **Peripherals & pinout** directly from the schematic/BOM (never guess pin assignments).
 
