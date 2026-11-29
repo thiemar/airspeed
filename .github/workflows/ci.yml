@@ -30,6 +30,7 @@ jobs:
           clang-format-18 --version
           git ls-files 'src/*.h' 'src/*.hpp' 'src/*.c' 'src/*.cpp' 'boards/*.h' 'boards/*.hpp' 'boards/*.c' 'boards/*.cpp' 'tests/*.h' 'tests/*.hpp' 'tests/*.c' 'tests/*.cpp' \
             | grep -v '^src/dronecan/dronecan\.[ch]$' \
+            | grep -v '^boards/.*/mubl/board\.h$' \
             | xargs clang-format-18 --dry-run -Werror
 
       - name: Configure host build with compilation database

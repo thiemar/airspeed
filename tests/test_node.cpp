@@ -188,7 +188,7 @@ void test_node_id_and_node_info() {
   for (const auto& c : bus.rx) {
     if (c.transfer == DC_TRANSFER_RESPONSE &&
         c.dtid == UAVCAN_PROTOCOL_GETNODEINFO_RESPONSE_ID) {
-      struct uavcan_protocol_GetNodeInfoResponse resp{};
+      uavcan_protocol_GetNodeInfoResponse resp{};
       CHECK(dc_decode_uavcan_protocol_GetNodeInfoResponse(
                 c.payload.data(), c.payload.size(), &resp, true) >= 0);
       CHECK(resp.name.len == std::strlen("com.thiemar.p7000d-v1"));
@@ -230,7 +230,7 @@ void test_air_data_publishing_and_external_atm() {
 
   // Publish high-altitude StaticPressure (54048 Pa ~ 5 km) and
   // StaticTemperature (255.65 K).
-  struct uavcan_equipment_air_data_StaticPressure sp{};
+  uavcan_equipment_air_data_StaticPressure sp{};
   sp.static_pressure = 54048.0f;
   sp.static_pressure_variance = 100.0f;
   uint8_t sp_buf[UAVCAN_EQUIPMENT_AIR_DATA_STATICPRESSURE_MAX_SIZE];
@@ -240,7 +240,7 @@ void test_air_data_publishing_and_external_atm() {
                    UAVCAN_EQUIPMENT_AIR_DATA_STATICPRESSURE_CRC_SEED, 16,
                    sp_buf, static_cast<uint16_t>(sp_n), 100000) >= 0);
 
-  struct uavcan_equipment_air_data_StaticTemperature st_msg{};
+  uavcan_equipment_air_data_StaticTemperature st_msg{};
   st_msg.static_temperature = 255.65f;
   st_msg.static_temperature_variance = 1.0f;
   uint8_t st_buf[UAVCAN_EQUIPMENT_AIR_DATA_STATICTEMPERATURE_MAX_SIZE];
@@ -259,7 +259,7 @@ void test_air_data_publishing_and_external_atm() {
   for (const auto& c : bus.rx) {
     if (c.transfer != DC_TRANSFER_MESSAGE) continue;
     if (c.dtid == UAVCAN_EQUIPMENT_AIR_DATA_RAWAIRDATA_ID) {
-      struct uavcan_equipment_air_data_RawAirData m{};
+      uavcan_equipment_air_data_RawAirData m{};
       CHECK(dc_decode_uavcan_equipment_air_data_RawAirData(
                 c.payload.data(), c.payload.size(), &m, true) >= 0);
       CHECK(m.flags == 0);
@@ -273,7 +273,7 @@ void test_air_data_publishing_and_external_atm() {
       CHECK_NEAR(m.covariance.data[1], 2.0, 0.05);
       got_raw = true;
     } else if (c.dtid == UAVCAN_EQUIPMENT_AIR_DATA_INDICATEDAIRSPEED_ID) {
-      struct uavcan_equipment_air_data_IndicatedAirspeed m{};
+      uavcan_equipment_air_data_IndicatedAirspeed m{};
       CHECK(dc_decode_uavcan_equipment_air_data_IndicatedAirspeed(
                 c.payload.data(), c.payload.size(), &m, true) >= 0);
       ias_val = m.indicated_airspeed;
@@ -282,7 +282,7 @@ void test_air_data_publishing_and_external_atm() {
             m.indicated_airspeed_variance > 0.0f);
       got_ias = true;
     } else if (c.dtid == UAVCAN_EQUIPMENT_AIR_DATA_TRUEAIRSPEED_ID) {
-      struct uavcan_equipment_air_data_TrueAirspeed m{};
+      uavcan_equipment_air_data_TrueAirspeed m{};
       CHECK(dc_decode_uavcan_equipment_air_data_TrueAirspeed(
                 c.payload.data(), c.payload.size(), &m, true) >= 0);
       tas_val = m.true_airspeed;
@@ -293,7 +293,7 @@ void test_air_data_publishing_and_external_atm() {
             m.true_airspeed_variance > 0.0f);
       got_tas = true;
     } else if (c.dtid == UAVCAN_PROTOCOL_NODESTATUS_ID) {
-      struct uavcan_protocol_NodeStatus m{};
+      uavcan_protocol_NodeStatus m{};
       CHECK(dc_decode_uavcan_protocol_NodeStatus(
                 c.payload.data(), c.payload.size(), &m, true) >= 0);
       CHECK(m.health == UAVCAN_PROTOCOL_NODESTATUS_HEALTH_OK);
@@ -342,7 +342,7 @@ void test_params_restart_and_firmware_update() {
   // 1. Set real parameter press_range_pa = 10000.0 (Honeywell HSC 100 mbar) by
   // name.
   {
-    struct uavcan_protocol_param_GetSetRequest req{};
+    uavcan_protocol_param_GetSetRequest req{};
     const char* name = "press_range_pa";
     req.name.len = static_cast<uint8_t>(std::strlen(name));
     std::memcpy(req.name.data, name, req.name.len);
@@ -362,7 +362,7 @@ void test_params_restart_and_firmware_update() {
   // 2. ExecuteOpcode SAVE persists to flash.
   {
     t += 10000;
-    struct uavcan_protocol_param_ExecuteOpcodeRequest req{};
+    uavcan_protocol_param_ExecuteOpcodeRequest req{};
     req.opcode = UAVCAN_PROTOCOL_PARAM_EXECUTEOPCODE_REQUEST_OPCODE_SAVE;
     uint8_t buf[UAVCAN_PROTOCOL_PARAM_EXECUTEOPCODE_REQUEST_MAX_SIZE];
     int32_t n =
@@ -373,7 +373,7 @@ void test_params_restart_and_firmware_update() {
               static_cast<uint16_t>(n), t, PeerBus::on_any, &bus) >= 0);
     bus.pump(dut, t);
     CHECK(bus.rx.size() == 1U);
-    struct uavcan_protocol_param_ExecuteOpcodeResponse resp{};
+    uavcan_protocol_param_ExecuteOpcodeResponse resp{};
     CHECK(dc_decode_uavcan_protocol_param_ExecuteOpcodeResponse(
               bus.rx[0].payload.data(), bus.rx[0].payload.size(), &resp,
               true) >= 0);
@@ -388,7 +388,7 @@ void test_params_restart_and_firmware_update() {
   // 3. RestartNode with wrong magic -> ok=false, no restart.
   {
     t += 10000;
-    struct uavcan_protocol_RestartNodeRequest req{};
+    uavcan_protocol_RestartNodeRequest req{};
     req.magic_number = 0xDEADBEEFULL;
     uint8_t buf[UAVCAN_PROTOCOL_RESTARTNODE_REQUEST_MAX_SIZE];
     int32_t n = dc_encode_uavcan_protocol_RestartNodeRequest(&req, buf, true);
@@ -404,7 +404,7 @@ void test_params_restart_and_firmware_update() {
   // and captures path.
   {
     t += 10000;
-    struct uavcan_protocol_file_BeginFirmwareUpdateRequest req{};
+    uavcan_protocol_file_BeginFirmwareUpdateRequest req{};
     req.source_node_id = 0;  // should default to t->source (1)
     const char* path = "airspeed-v2.bin";
     req.image_file_remote_path.path.len =
@@ -421,7 +421,7 @@ void test_params_restart_and_firmware_update() {
                      &bus) >= 0);
     bus.pump(dut, t);
     CHECK(bus.rx.size() == 1U);
-    struct uavcan_protocol_file_BeginFirmwareUpdateResponse resp{};
+    uavcan_protocol_file_BeginFirmwareUpdateResponse resp{};
     CHECK(dc_decode_uavcan_protocol_file_BeginFirmwareUpdateResponse(
               bus.rx[0].payload.data(), bus.rx[0].payload.size(), &resp,
               true) >= 0);

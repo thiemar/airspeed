@@ -15,28 +15,31 @@ enum class ParamType : uint8_t {
 };
 
 enum class ParamId : uint8_t {
-  can_node_id = 0,  // 0 = use µBL bootloader-allocated node ID, 1..127 = static
-                    // node ID override
-  can_bitrate,      // 0 = use µBL handoff bitrate (or autobaud on SWD); else
-                    // 125k..1M
-  pubp_raw,  // RawAirData publish period in us (0 = disabled, default 50000 =
-             // 20 Hz)
-  pubp_tas,  // TrueAirspeed publish period in us (0 = disabled, default 50000 =
-             // 20 Hz)
-  pubp_ias,  // IndicatedAirspeed publish period in us (0 = disabled, default
-             // 50000 = 20 Hz)
-  lpf_cutoff_hz,    // Differential pressure 2nd-order Butterworth LPF cutoff in
-                    // Hz (0 = bypass)
-  press_range_pa,   // Symmetric differential full-scale range +/-Pa (6894.757 =
-                    // MS4525DO 1 PSI)
-  press_offset_pa,  // Persistent zero-pressure offset subtracted from raw dP
-                    // (Pa)
-  press_scale,      // Pitot installation calibration scale factor applied to dP
-  sensor_type,      // 0 = Type A (10-90%), 1 = Type B (5-95%)
-  auto_zero,        // 0 = off, 1 = safe cold-boot auto-zero, 2 = unconditional
-                    // startup auto-zero
-  use_sens_temp,    // 0 = ISA fallback for TAS, 1 = use sensor temperature when
-                    // CAN temp absent
+  // 0 = use uBL bootloader-allocated node ID, 1..127 = static override.
+  can_node_id = 0,
+  // 0 = use uBL handoff bitrate (or autobaud on SWD); else 125k..1M.
+  can_bitrate,
+  // RawAirData publish period in us (0 = disabled, default 50000 = 20 Hz).
+  pubp_raw,
+  // TrueAirspeed publish period in us (0 = disabled, default 50000 = 20 Hz).
+  pubp_tas,
+  // IndicatedAirspeed publish period in us (0 = disabled, default 50000 = 20
+  // Hz).
+  pubp_ias,
+  // Differential pressure 2nd-order Butterworth LPF cutoff in Hz (0 = bypass).
+  lpf_cutoff_hz,
+  // Symmetric differential full-scale range +/-Pa (6894.757 = MS4525DO 1 PSI).
+  press_range_pa,
+  // Persistent zero-pressure offset subtracted from raw dP (Pa).
+  press_offset_pa,
+  // Pitot installation calibration scale factor applied to dP.
+  press_scale,
+  // 0 = Type A (10-90%), 1 = Type B (5-95%).
+  sensor_type,
+  // 0 = off, 1 = safe cold-boot auto-zero, 2 = unconditional startup auto-zero.
+  auto_zero,
+  // 0 = ISA fallback for TAS, 1 = use sensor temperature when CAN temp absent.
+  use_sens_temp,
   count
 };
 

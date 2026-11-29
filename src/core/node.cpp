@@ -235,7 +235,7 @@ void AirspeedNode::tick(const NodeStatusInput& status,
 
 void AirspeedNode::publish_raw_air_data_(const AirDataSnapshot& air,
                                          uint64_t now_us) {
-  struct uavcan_equipment_air_data_RawAirData msg{};
+  uavcan_equipment_air_data_RawAirData msg{};
   msg.flags = 0U;  // SPD001_r2 has no pitot heater
   msg.static_pressure = std::nanf("");
   msg.differential_pressure = air.diff_pressure_pa;
@@ -272,7 +272,7 @@ void AirspeedNode::publish_ias_(const AirDataSnapshot& air, uint64_t now_us) {
                                             math::isa_pressure_pa, 0.0f,
                                             math::isa_temp_k, 0.0f);
 
-  struct uavcan_equipment_air_data_IndicatedAirspeed msg{};
+  uavcan_equipment_air_data_IndicatedAirspeed msg{};
   msg.indicated_airspeed = clamp_f16(ias);
   msg.indicated_airspeed_variance = clamp_f16(var);
 
@@ -307,7 +307,7 @@ void AirspeedNode::publish_tas_(const AirDataSnapshot& air,
       tas, air.diff_pressure_var_pa2, atm.static_pressure_pa,
       atm.static_pressure_var_pa2, temp_k, temp_var);
 
-  struct uavcan_equipment_air_data_TrueAirspeed msg{};
+  uavcan_equipment_air_data_TrueAirspeed msg{};
   msg.true_airspeed = clamp_f16(tas);
   msg.true_airspeed_variance = clamp_f16(var);
 
@@ -332,7 +332,7 @@ bool AirspeedNode::tx_empty() { return dc_tx_peek(&node_, 0, 0) == nullptr; }
 void AirspeedNode::on_static_pressure_(dc_node_t*, const dc_transfer_t* t,
                                        void* user) {
   auto* self = static_cast<AirspeedNode*>(user);
-  struct uavcan_equipment_air_data_StaticPressure msg{};
+  uavcan_equipment_air_data_StaticPressure msg{};
   if (dc_decode_uavcan_equipment_air_data_StaticPressure(
           t->payload, t->length, &msg, classic_tao) < 0) {
     return;
@@ -354,7 +354,7 @@ void AirspeedNode::on_static_pressure_(dc_node_t*, const dc_transfer_t* t,
 void AirspeedNode::on_static_temp_(dc_node_t*, const dc_transfer_t* t,
                                    void* user) {
   auto* self = static_cast<AirspeedNode*>(user);
-  struct uavcan_equipment_air_data_StaticTemperature msg{};
+  uavcan_equipment_air_data_StaticTemperature msg{};
   if (dc_decode_uavcan_equipment_air_data_StaticTemperature(
           t->payload, t->length, &msg, classic_tao) < 0) {
     return;
@@ -376,13 +376,13 @@ void AirspeedNode::on_static_temp_(dc_node_t*, const dc_transfer_t* t,
 void AirspeedNode::on_param_getset_(dc_node_t* node, const dc_transfer_t* t,
                                     void* user) {
   auto* self = static_cast<AirspeedNode*>(user);
-  struct uavcan_protocol_param_GetSetRequest req{};
+  uavcan_protocol_param_GetSetRequest req{};
   if (dc_decode_uavcan_protocol_param_GetSetRequest(t->payload, t->length, &req,
                                                     classic_tao) < 0) {
     return;
   }
 
-  struct uavcan_protocol_param_GetSetResponse resp{};
+  uavcan_protocol_param_GetSetResponse resp{};
   resp.value.union_tag = UAVCAN_PROTOCOL_PARAM_VALUE_EMPTY;
   resp.default_value.union_tag = UAVCAN_PROTOCOL_PARAM_VALUE_EMPTY;
   resp.min_value.union_tag = UAVCAN_PROTOCOL_PARAM_NUMERICVALUE_EMPTY;
@@ -468,13 +468,13 @@ void AirspeedNode::on_param_getset_(dc_node_t* node, const dc_transfer_t* t,
 void AirspeedNode::on_param_opcode_(dc_node_t* node, const dc_transfer_t* t,
                                     void* user) {
   auto* self = static_cast<AirspeedNode*>(user);
-  struct uavcan_protocol_param_ExecuteOpcodeRequest req{};
+  uavcan_protocol_param_ExecuteOpcodeRequest req{};
   if (dc_decode_uavcan_protocol_param_ExecuteOpcodeRequest(
           t->payload, t->length, &req, classic_tao) < 0) {
     return;
   }
 
-  struct uavcan_protocol_param_ExecuteOpcodeResponse resp{};
+  uavcan_protocol_param_ExecuteOpcodeResponse resp{};
   resp.ok = false;
 
   if (self->config_ != nullptr && self->flash_ != nullptr) {
@@ -502,13 +502,13 @@ void AirspeedNode::on_param_opcode_(dc_node_t* node, const dc_transfer_t* t,
 void AirspeedNode::on_restart_(dc_node_t* node, const dc_transfer_t* t,
                                void* user) {
   auto* self = static_cast<AirspeedNode*>(user);
-  struct uavcan_protocol_RestartNodeRequest req{};
+  uavcan_protocol_RestartNodeRequest req{};
   if (dc_decode_uavcan_protocol_RestartNodeRequest(t->payload, t->length, &req,
                                                    classic_tao) < 0) {
     return;
   }
 
-  struct uavcan_protocol_RestartNodeResponse resp{};
+  uavcan_protocol_RestartNodeResponse resp{};
   resp.ok =
       (req.magic_number == UAVCAN_PROTOCOL_RESTARTNODE_REQUEST_MAGIC_NUMBER);
   if (resp.ok && self->restart_ == RestartAction::none) {
@@ -527,13 +527,13 @@ void AirspeedNode::on_restart_(dc_node_t* node, const dc_transfer_t* t,
 void AirspeedNode::on_begin_update_(dc_node_t* node, const dc_transfer_t* t,
                                     void* user) {
   auto* self = static_cast<AirspeedNode*>(user);
-  struct uavcan_protocol_file_BeginFirmwareUpdateRequest req{};
+  uavcan_protocol_file_BeginFirmwareUpdateRequest req{};
   if (dc_decode_uavcan_protocol_file_BeginFirmwareUpdateRequest(
           t->payload, t->length, &req, classic_tao) < 0) {
     return;
   }
 
-  struct uavcan_protocol_file_BeginFirmwareUpdateResponse resp{};
+  uavcan_protocol_file_BeginFirmwareUpdateResponse resp{};
   if (self->restart_ == RestartAction::firmware_update) {
     resp.error =
         UAVCAN_PROTOCOL_FILE_BEGINFIRMWAREUPDATE_RESPONSE_ERROR_IN_PROGRESS;
