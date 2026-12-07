@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+#include "mcu_geo.h"
+
 namespace airspeed::math {
 
 namespace {
@@ -10,9 +12,6 @@ constexpr float pi_f = 3.14159265f;
 constexpr float half_pi_f = 1.57079633f;
 constexpr float quarter_pi_f = 0.78539816f;
 constexpr float sqrt2_f = 1.41421356f;
-// 2 * gamma / (gamma - 1) * R = 7 * 287.05287 = 2009.3701 m^2 / (s^2 * K)
-constexpr float saint_venant_k =
-    (2.0f * gamma_air / (gamma_air - 1.0f)) * gas_constant_air;
 
 // [5/4] Pade approximant of tan(x) for x in (0, 0.45*pi); max relative
 // error 1.35e-8. Avoids linking ~3.5 KiB of libm trigonometric range-reduction
@@ -26,120 +25,31 @@ float tan_quadrant(float x) {
   return invert ? (1.0f / val) : val;
 }
 
-float clamp_variance(float v) {
-  if (!std::isfinite(v) || v < 1e-4f) return 1e-4f;
-  if (v > 1000.0f) return 1000.0f;
-  return v;
-}
-
 }  // namespace
 
-float pow_two_sevenths_m1(float u) {
-  if (!std::isfinite(u) || u <= 0.0f) return 0.0f;
-
-  // Range-reduce via 1 + u = (1 + v)^2 => v = u / (sqrt(1 + u) + 1) until v <=
-  // 0.25. Each halving squares (1 + y), so y_parent = y * (2 + y) with zero
-  // cancellation.
-  uint32_t doublings = 0;
-  while (u > 0.25f && doublings < 8U) {
-    u = u / (std::sqrt(1.0f + u) + 1.0f);
-    doublings++;
-  }
-
-  // Binomial series for ((1 + u)^(2/7) - 1) / ((2/7) * u), exact to float32
-  // precision on [0, 0.25]: c_k = prod_{j=1..k} (2/7 - j) / (j + 1)
-  constexpr float alpha = 2.0f / 7.0f;
-  constexpr float c1 = -5.0f / 14.0f;
-  constexpr float c2 = 20.0f / 98.0f;
-  constexpr float c3 = -190.0f / 1372.0f;
-  constexpr float c4 = 988.0f / 9604.0f;
-  constexpr float c5 = -5434.0f / 67228.0f;
-  constexpr float c6 = 54340.0f / 823543.0f;
-  constexpr float c7 = -638495.0f / 11529602.0f;
-
-  float poly = c7;
-  poly = poly * u + c6;
-  poly = poly * u + c5;
-  poly = poly * u + c4;
-  poly = poly * u + c3;
-  poly = poly * u + c2;
-  poly = poly * u + c1;
-  poly = poly * u + 1.0f;
-
-  float y = (alpha * u) * poly;
-  while (doublings-- > 0U) {
-    y = y * (2.0f + y);
-  }
-  return y;
-}
+float pow_two_sevenths_m1(float u) { return mcu_geo_pow_two_sevenths_m1(u); }
 
 float air_density(float static_pressure_pa, float static_temp_k) {
-  if (!std::isfinite(static_pressure_pa) || !std::isfinite(static_temp_k) ||
-      static_pressure_pa <= 0.0f || static_temp_k <= 0.0f) {
-    return isa_density_kg_m3;
-  }
-  return static_pressure_pa / (gas_constant_air * static_temp_k);
+  return mcu_geo_air_density_kg_m3(static_pressure_pa, static_temp_k);
 }
 
 float airspeed_from_pressure_temp(float diff_pressure_pa,
                                   float static_pressure_pa,
                                   float static_temp_k) {
-  if (!std::isfinite(diff_pressure_pa) || diff_pressure_pa <= 0.0f) {
-    return 0.0f;
-  }
-  if (!std::isfinite(static_pressure_pa) ||
-      static_pressure_pa < min_static_pressure_pa ||
-      static_pressure_pa > max_static_pressure_pa) {
-    static_pressure_pa = isa_pressure_pa;
-  }
-  if (!std::isfinite(static_temp_k) || static_temp_k < min_static_temp_k ||
-      static_temp_k > max_static_temp_k) {
-    static_temp_k = isa_temp_k;
-  }
-
-  const float u = diff_pressure_pa / static_pressure_pa;
-  const float term = saint_venant_k * static_temp_k * pow_two_sevenths_m1(u);
-  return term > 0.0f ? std::sqrt(term) : 0.0f;
+  return mcu_geo_airspeed_tas_mps(diff_pressure_pa, static_pressure_pa,
+                                  static_temp_k);
 }
 
 float indicated_airspeed(float diff_pressure_pa) {
-  return airspeed_from_pressure_temp(diff_pressure_pa, isa_pressure_pa,
-                                     isa_temp_k);
+  return mcu_geo_airspeed_ias_mps(diff_pressure_pa);
 }
 
 float airspeed_variance(float airspeed_m_s, float diff_pressure_var_pa2,
                         float static_pressure_pa, float static_pressure_var_pa2,
                         float static_temp_k, float static_temp_var_k2) {
-  if (!std::isfinite(airspeed_m_s) || airspeed_m_s < 0.0f) airspeed_m_s = 0.0f;
-  if (!std::isfinite(diff_pressure_var_pa2) || diff_pressure_var_pa2 < 0.25f) {
-    diff_pressure_var_pa2 = 0.25f;
-  }
-  if (!std::isfinite(static_pressure_pa) ||
-      static_pressure_pa < min_static_pressure_pa) {
-    static_pressure_pa = isa_pressure_pa;
-  }
-  if (!std::isfinite(static_temp_k) || static_temp_k < min_static_temp_k) {
-    static_temp_k = isa_temp_k;
-  }
-
-  const float rho = air_density(static_pressure_pa, static_temp_k);
-  const float sigma_q = std::sqrt(diff_pressure_var_pa2);
-  // Smoothly transitions between high-speed Jacobian (sigma_q / (rho * V))^2
-  // and zero-speed square-root uncertainty 2 * sigma_q / rho.
-  const float denom =
-      (rho * airspeed_m_s) * (rho * airspeed_m_s) + 0.5f * rho * sigma_q;
-  float var = diff_pressure_var_pa2 / denom;
-
-  if (std::isfinite(static_pressure_var_pa2) &&
-      static_pressure_var_pa2 > 0.0f) {
-    const float dv_dp = airspeed_m_s / (2.0f * static_pressure_pa);
-    var += (dv_dp * dv_dp) * static_pressure_var_pa2;
-  }
-  if (std::isfinite(static_temp_var_k2) && static_temp_var_k2 > 0.0f) {
-    const float dv_dt = airspeed_m_s / (2.0f * static_temp_k);
-    var += (dv_dt * dv_dt) * static_temp_var_k2;
-  }
-  return clamp_variance(var);
+  return mcu_geo_airspeed_variance_mps2(
+      airspeed_m_s, diff_pressure_var_pa2, static_pressure_pa,
+      static_pressure_var_pa2, static_temp_k, static_temp_var_k2);
 }
 
 void BiquadLpf::configure(float sample_hz, float cutoff_hz) {
