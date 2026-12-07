@@ -25,6 +25,15 @@ include("${AIRSPEED_BOARD_DIR}/board.cmake")
 
 add_subdirectory(third_party/mucore)
 
+set(MCU_GEO_NO_LIBM ON CACHE BOOL "Build mcu-geo without libm" FORCE)
+set(MCU_GEO_BUILD_TESTS OFF CACHE BOOL "Build mcu-geo unit tests" FORCE)
+add_subdirectory(third_party/mcu-geo EXCLUDE_FROM_ALL)
+get_target_property(_mcu_geo_inc mcu_geo_isa INTERFACE_INCLUDE_DIRECTORIES)
+if(_mcu_geo_inc)
+    set_target_properties(mcu_geo_isa PROPERTIES
+        INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${_mcu_geo_inc}")
+endif()
+
 # Short git hash stamped into the µBL application descriptor and GetNodeInfo.
 execute_process(COMMAND git rev-parse --short=8 HEAD
                 WORKING_DIRECTORY "${AIRSPEED_ROOT}"
@@ -48,6 +57,7 @@ add_library(airspeed_core STATIC
 )
 target_include_directories(airspeed_core PUBLIC src)
 target_link_libraries(airspeed_core PUBLIC mucore::core airspeed_dronecan)
+target_link_libraries(airspeed_core PRIVATE mcu_geo::isa)
 target_compile_options(airspeed_core PRIVATE ${MUCORE_WARNINGS}
                        $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>)
 
@@ -77,7 +87,7 @@ else()
             src/app/main.cpp
             src/app/sensor_task.cpp
             src/app/status_task.cpp
-        LIBRARIES airspeed_core airspeed_dronecan
+        LIBRARIES airspeed_core airspeed_dronecan mcu_geo_isa
         INCLUDE_DIRS "${AIRSPEED_ROOT}/src"
     )
 endif()

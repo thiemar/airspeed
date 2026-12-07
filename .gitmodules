@@ -1,3 +1,6 @@
 [submodule "third_party/mucore"]
 	path = third_party/mucore
 	url = https://github.com/thiemar/mucore.git
+[submodule "third_party/mcu-geo"]
+	path = third_party/mcu-geo
+	url = https://github.com/sfwa/mcu-geo.git
